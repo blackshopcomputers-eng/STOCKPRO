@@ -1,0 +1,2261 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="StockPro Inventory" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>StockPro Universal | Control de Inventarios</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <!-- Font Awesome 6 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              400: '#38bdf8',
+              500: '#0ea5e9',
+              600: '#0284c7',
+            },
+            darkbg: '#090d16',
+            darkcard: '#111827',
+            darkborder: '#1e293b'
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Estética nativa móvil y soporte safe-area iOS/Android */
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    .safe-top {
+      padding-top: max(0.75rem, var(--sat));
+    }
+
+    .safe-bottom-nav {
+      padding-bottom: max(0.5rem, var(--sab));
+    }
+
+    /* Scrollbar limpio */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 9999px;
+    }
+
+    /* Animaciones suaves */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-view {
+      animation: fadeIn 0.22s ease-out forwards;
+    }
+
+    /* Estilos de impresión para reportes */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #print-area, #print-area * {
+        visibility: visible;
+      }
+      #print-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: white !important;
+        color: black !important;
+        padding: 20px;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-darkbg dark:text-slate-100 min-h-screen flex flex-col select-none">
+
+  <!-- Toast / Notificación flotante -->
+  <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 w-[92%] max-w-md pointer-events-none"></div>
+
+  <!-- BARRA SUPERIOR FIJA (HEADER) -->
+  <header class="sticky top-0 z-40 bg-white/90 dark:bg-darkcard/90 backdrop-blur-md border-b border-slate-200 dark:border-darkborder safe-top px-4 py-3 flex items-center justify-between shadow-sm">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white shadow-lg shadow-cyan-500/20">
+        <i class="fa-solid fa-boxes-stacked text-base"></i>
+      </div>
+      <div>
+        <div class="flex items-center gap-1.5">
+          <h1 class="font-bold text-base tracking-tight leading-none">StockPro <span class="text-cyan-500">360</span></h1>
+          <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20">PRO</span>
+        </div>
+        <p id="header-company-name" class="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[160px] sm:max-w-xs">Control de Inventario Universal</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5">
+      <!-- Botón Instalar App (Android / iOS) -->
+      <button onclick="openInstallModal()" title="Instalar App en Android / iOS" class="p-2.5 rounded-xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 hover:bg-cyan-500/20 active:scale-95 transition flex items-center gap-1.5 text-xs font-semibold">
+        <i class="fa-solid fa-mobile-screen-button"></i>
+        <span class="hidden sm:inline">Instalar App</span>
+      </button>
+
+      <!-- Botón Configuración -->
+      <button onclick="openSettingsModal()" title="Configuración" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition">
+        <i class="fa-solid fa-gear"></i>
+      </button>
+
+      <!-- Botón Tema Oscuro / Claro -->
+      <button onclick="toggleTheme()" title="Cambiar Tema" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 active:scale-95 transition">
+        <i id="theme-icon" class="fa-solid fa-sun text-amber-400"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="flex-1 w-full max-w-5xl mx-auto px-3 sm:px-5 pt-4 pb-32">
+
+    <!-- ==================== VISTA 1: DASHBOARD ==================== -->
+    <section id="view-dashboard" class="animate-view space-y-4">
+      <!-- Banner de bienvenida / resumen rápido -->
+      <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-cyan-950 rounded-2xl p-4 sm:p-5 text-white border border-slate-700/60 shadow-lg relative overflow-hidden">
+        <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <span class="text-[11px] uppercase tracking-wider font-semibold text-cyan-400">Panel Ejecutivo en Tiempo Real</span>
+            <h2 class="text-lg sm:text-xl font-bold mt-0.5" id="dash-company-title">Mi Empresa S.A.</h2>
+            <p class="text-xs text-slate-300 mt-1">Gestión integral de existencias, trazabilidad, costos y movimientos.</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="switchTab('form')" class="px-3.5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow-md shadow-cyan-500/20 active:scale-95 transition">
+              <i class="fa-solid fa-plus"></i> Nuevo Artículo
+            </button>
+            <button onclick="openQuickMovementModal()" class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs flex items-center gap-1.5 border border-white/15 active:scale-95 transition">
+              <i class="fa-solid fa-right-left"></i> Entrada/Salida
+            </button>
+          </div>
+        </div>
+        <i class="fa-solid fa-cubes text-8xl text-cyan-500/10 absolute -right-3 -bottom-4 pointer-events-none"></i>
+      </div>
+
+      <!-- Tarjetas KPI -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <!-- Total Artículos -->
+        <div onclick="switchTab('inventory', 'all')" class="cursor-pointer bg-white dark:bg-darkcard p-4 rounded-2xl border border-slate-200 dark:border-darkborder shadow-sm hover:border-cyan-500/50 transition">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Artículos (SKU)</span>
+            <div class="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-500 flex items-center justify-center">
+              <i class="fa-solid fa-tags text-sm"></i>
+            </div>
+          </div>
+          <p id="kpi-total-items" class="text-2xl font-extrabold mt-2">0</p>
+          <p id="kpi-total-units" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">0 unidades físicas</p>
+        </div>
+
+        <!-- Valor Total Venta -->
+        <div class="bg-white dark:bg-darkcard p-4 rounded-2xl border border-slate-200 dark:border-darkborder shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Valor Venta (PVP)</span>
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
+              <i class="fa-solid fa-sack-dollar text-sm"></i>
+            </div>
+          </div>
+          <p id="kpi-total-retail" class="text-xl sm:text-2xl font-extrabold mt-2 text-emerald-600 dark:text-emerald-400 truncate">$0.00</p>
+          <p id="kpi-total-cost" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">Costo: $0.00</p>
+        </div>
+
+        <!-- Stock Bajo / Agotado -->
+        <div onclick="switchTab('inventory', 'low')" class="cursor-pointer bg-white dark:bg-darkcard p-4 rounded-2xl border border-slate-200 dark:border-darkborder shadow-sm hover:border-amber-500/50 transition">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Stock Bajo / Crítico</span>
+            <div class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-500 flex items-center justify-center">
+              <i class="fa-solid fa-triangle-exclamation text-sm"></i>
+            </div>
+          </div>
+          <p id="kpi-low-stock" class="text-2xl font-extrabold mt-2 text-amber-500">0</p>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Requieren reposición</p>
+        </div>
+
+        <!-- Próximos a Vencer -->
+        <div onclick="switchTab('inventory', 'expiring')" class="cursor-pointer bg-white dark:bg-darkcard p-4 rounded-2xl border border-slate-200 dark:border-darkborder shadow-sm hover:border-rose-500/50 transition">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Próx. a Vencer</span>
+            <div class="w-8 h-8 rounded-lg bg-rose-500/10 text-rose-500 flex items-center justify-center">
+              <i class="fa-solid fa-calendar-xmark text-sm"></i>
+            </div>
+          </div>
+          <p id="kpi-expiring" class="text-2xl font-extrabold mt-2 text-rose-500">0</p>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">En próximos 30 días</p>
+        </div>
+      </div>
+
+      <!-- Distribución por Categoría y Alertas -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Alertas Prioritarias -->
+        <div class="bg-white dark:bg-darkcard rounded-2xl border border-slate-200 dark:border-darkborder p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-sm flex items-center gap-2">
+              <i class="fa-solid fa-bell text-amber-500"></i> Alertas de Inventario
+            </h3>
+            <span id="alerts-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500">0 alertas</span>
+          </div>
+          <div id="dashboard-alerts-list" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+            <!-- Dinámico -->
+          </div>
+        </div>
+
+        <!-- Últimos Movimientos -->
+        <div class="bg-white dark:bg-darkcard rounded-2xl border border-slate-200 dark:border-darkborder p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-sm flex items-center gap-2">
+              <i class="fa-solid fa-clock-rotate-left text-cyan-500"></i> Últimos Movimientos
+            </h3>
+            <button onclick="switchTab('reports')" class="text-xs text-cyan-500 font-semibold hover:underline">Ver todo</button>
+          </div>
+          <div id="dashboard-movements-list" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+            <!-- Dinámico -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA 2: INVENTARIO (CATÁLOGO) ==================== -->
+    <section id="view-inventory" class="hidden animate-view space-y-3">
+      <!-- Buscador y Botón Escáner -->
+      <div class="flex gap-2">
+        <div class="relative flex-1">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+          <input type="text" id="search-input" oninput="renderInventory()" placeholder="Buscar por nombre, SKU, código de barras, marca, lote..."
+            class="w-full pl-10 pr-9 py-3 rounded-2xl bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder text-sm focus:outline-none focus:border-cyan-500 shadow-sm" />
+          <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">
+            <i class="fa-solid fa-circle-xmark"></i>
+          </button>
+        </div>
+        <button onclick="simulateBarcodeScan('search')" title="Escanear Código de Barras / QR" class="px-4 rounded-2xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold flex items-center justify-center shadow-sm active:scale-95 transition">
+          <i class="fa-solid fa-barcode text-lg"></i>
+        </button>
+      </div>
+
+      <!-- Filtros horizontales deslizables -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+        <select id="filter-category" onchange="renderInventory()" class="px-3 py-2 rounded-xl bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder text-xs font-medium focus:outline-none focus:border-cyan-500">
+          <option value="all">Todas las Categorías</option>
+        </select>
+
+        <select id="filter-status" onchange="renderInventory()" class="px-3 py-2 rounded-xl bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder text-xs font-medium focus:outline-none focus:border-cyan-500">
+          <option value="all">Todos los Estados</option>
+          <option value="low">⚠️ Stock Bajo / Agotado</option>
+          <option value="expiring">⏳ Próximos a Vencer</option>
+          <option value="Activo">✅ Activos</option>
+          <option value="Agotado">🚫 Agotados</option>
+          <option value="Inactivo">⏸️ Inactivos</option>
+          <option value="Dañado">💔 Dañados</option>
+          <option value="En cuarentena">🔒 En cuarentena</option>
+        </select>
+
+        <select id="filter-warehouse" onchange="renderInventory()" class="px-3 py-2 rounded-xl bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder text-xs font-medium focus:outline-none focus:border-cyan-500">
+          <option value="all">Todos los Almacenes</option>
+        </select>
+
+        <select id="sort-by" onchange="renderInventory()" class="px-3 py-2 rounded-xl bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder text-xs font-medium focus:outline-none focus:border-cyan-500">
+          <option value="recent">Más recientes</option>
+          <option value="name_asc">Nombre (A-Z)</option>
+          <option value="stock_asc">Menor Stock</option>
+          <option value="stock_desc">Mayor Stock</option>
+          <option value="price_desc">Mayor Precio</option>
+        </select>
+      </div>
+
+      <!-- Contador de resultados y vista -->
+      <div class="flex items-center justify-between px-1">
+        <p id="inventory-count-label" class="text-xs text-slate-500 dark:text-slate-400 font-medium">Mostrando 0 artículos</p>
+        <div class="flex items-center gap-1 bg-white dark:bg-darkcard p-1 rounded-xl border border-slate-200 dark:border-darkborder">
+          <button id="btn-view-list" onclick="setInventoryLayout('list')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-cyan-500 text-slate-950 transition">
+            <i class="fa-solid fa-list"></i>
+          </button>
+          <button id="btn-view-grid" onclick="setInventoryLayout('grid')" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-500 transition">
+            <i class="fa-solid fa-grip"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Lista / Grid de Artículos -->
+      <div id="inventory-container" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <!-- Renderizado dinámicamente -->
+      </div>
+    </section>
+
+    <!-- ==================== VISTA 3: FORMULARIO CREAR / EDITAR ARTÍCULO ==================== -->
+    <section id="view-form" class="hidden animate-view space-y-4">
+      <div class="flex items-center justify-between bg-white dark:bg-darkcard p-4 rounded-2xl border border-slate-200 dark:border-darkborder shadow-sm">
+        <div>
+          <h2 id="form-title" class="font-bold text-base">Registrar Nuevo Artículo</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Complete los datos del producto, costos, ubicación y fotografía</p>
+        </div>
+        <button type="button" onclick="resetForm(); switchTab('inventory')" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700">
+          Cancelar
+        </button>
+      </div>
+
+      <form id="product-form" onsubmit="saveProduct(event)" class="space-y-4">
+        <input type="hidden" id="prod-id" />
+
+        <!-- SECCIÓN A: FOTOGRAFÍA E IMAGEN -->
+        <div class="bg-white dark:bg-darkcard p-4 rounded-2xl border border-slate-200 dark:border-darkborder shadow-sm space-y-3">
+          <h3 class="font-bold text-sm text-cyan-600 dark:text-cyan-400 flex items-center gap-2">
+            <i class="fa-solid fa-camera"></i> 1. Fotografía / Imagen del Artículo
+          </h3>
+
+          <div class="flex flex-col sm:flex-row items-center gap-4">
+            <!-- Previsualización -->
+            <div class="relative w-32 h-32 rounded-2xl bg-slate-100 dark:bg-slate-800 border-2 border-dashed border-slate-300 dark:border-slate-600 flex items-center justify-center overflow-hidden shrink-0 group">
+              <img id="prod-img-preview" src="" alt="Vista previa" class="hidden w-full h-full object-cover" />
+              <div id="prod-img-placeholder" class="text-center p-2 text-slate-400">
+                <i class="fa-solid fa-image text-2xl mb-1"></i>
+                <p class="text-[10px]">Sin imagen</p>
+              </div>
+              <button type="button" id="remove-img-btn" onclick="clearProductImage()" class="hidden absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-rose-600 text-white text-xs flex items-center justify-center shadow">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+
+            <!-- Controles de Carga -->
+            <div class="flex-1 w-full space-y-2.5">
+              <div class="grid grid-cols-2 gap-2">
+                <!-- Cámara directa móvil -->
+                <label class="cursor-pointer py-2.5 px-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
+                  <i class="fa-solid fa-camera"></i> Tomar Foto
+                  <input type="file" accept="image/*" capture="environment" onchange="handleImageUpload(event)" class="hidden" />
+                </label>
+
+                <!-- Galería / Archivos -->
+                <label class="cursor-pointer py-2.5 px-3 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 font-semibold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition">
+                  <i class="fa-solid fa-images"></i> Galería / Archivo
+                  <input type="file" accept="image/*" onchange="handleImageUpload(event)" class="hidden" />
+                </label>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">O pegar URL de imagen externa:</label>
+                <input type="url" id="prod-img-url" oninput="handleImageUrlInput(this.value)" placeholder="https://ejemplo.com/producto.jpg"
+                  class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-cyan-500" />
+              </div>
+              <p class="text-[10px] text-slate-400"><i class="fa-solid fa-bolt text-cyan-500"></i> Compresión inteligente automática activada para optimizar la memoria de tu teléfono.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECCIÓN B: IDENTIFICACIÓN Y DETALLES -->
+        <div class="bg-white dark:bg-darkcard p-4 rounded-2xl border border-slate-200 dark:border-darkborder shadow-sm space-y-3">
+          <h3 class="font-bold text-sm text-cyan-600 dark:text-cyan-400 flex items-center gap-2">
+            <i class="fa-solid fa-barcode"></i> 2. Identificación y Especificaciones
+          </h3>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold mb-1">Nombre del Artículo / Producto <span class="text-rose-500">*</span></label>
+              <input type="text" id="prod-name" required placeholder="Ej. Laptop Dell Latitude 5420 / Taladro Percutor..."
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-cyan-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold mb-1">Código SKU / Interno <span class="text-rose-500">*</span></label>
+              <div class="flex gap-1.5">
+                <input type="text" id="prod-sku" required placeholder="SKU-0001"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-mono uppercase focus:outline-none focus:border-cyan-500" />
+                <button type="button" onclick="generateSKU()" title="Generar SKU automático" class="px-3 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 text-xs font-bold transition">
+                  <i class="fa-solid fa-wand-magic-sparkles"></i>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold mb-1">Código de Barras / EAN / UPC / QR</label>
+              <div class="flex gap-1.5">
+                <input type="text" id="prod-barcode" placeholder="7501031311309"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-mono focus:outline-none focus:border-cyan-500" />
+                <button type="button" onclick="simulateBarcodeScan('form')" title="Escanear código" class="px-3 rounded-xl bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 hover:bg-cyan-500/25 text-xs font-bold transition">
+                  <i class="fa-solid fa-qrcode"></i>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold mb-1">Categoría</label>
+              <div class="flex gap-1.5">
+                <select id="prod-category" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-cyan-500">
+                  <!-- Dinámico -->
+                </select>
+                <button type="button" onclick="promptNewCategory()" title="Nueva Categoría" class="px-3 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold">
+                  <i class="fa-solid fa-plus"></i>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold mb-1">Subcategoría / Línea</label>
+              <input type="text" id="prod-subcategory" placeholder="Ej. Accesorios, Herramientas eléctricas..."
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-cyan-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold mb-1">Marca / Fabricante</label>
+              <input type="text" id="prod-brand" placeholder="Ej. Samsung, Bosch, Nike..."
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-cyan-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold mb-1">Modelo / Referencia / Talla / Color</label>
+              <input type="text" id="prod-model" placeholder="Ej. Mod. X200 - Negro - Talla L"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-cyan-500" />
+            </div>
+
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold mb-1">Descripción y Especificaciones Técnicas</label>
+              <textarea id="prod-description" rows="2" placeholder="Detalles técnicos, dimensiones, peso, compatibilidad, contenido de la caja..."
+                class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-cyan-500"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECCIÓN C: EXISTENCIAS Y UBICACIÓN FÍSICA -->
+        <div class="bg-white dark:bg-darkcard p-4 rounded-2xl border border-slate-200 dark:border-darkborder shadow-sm space-y-3">
+          <h3 class="font-bold text-sm text-cyan-600 dark:text-cyan-400 flex items-center gap-2">
+            <i class="fa-solid fa-warehouse"></i> 3. Existencias y Ubicación en Almacén
+          </h3>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-xs font-semibold mb-1">Stock Actual <span class="text-rose-500">*</span></label>
+              <input type="number" step="any" min="0" id="prod-stock" required value="0"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-bold focus:outline-none focus:border-cyan-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold mb-1">Unidad de Medida</label>
+              <select id="prod-unit" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-cyan-500">
+                <option value="Unidad">Unidad (Und)</option>
+                <option value="Caja">Caja</option>
+                <option value="Paquete">Paquete</option>
+                <option value="Kg">Kilogramo (Kg)</option>
+                <option value="Gramo">Gramo (g)</option>
+                <option value="Litro">Litro (L)</option>
+                <option value="Mililitro">Mililitro (ml)</option>
+                <option value="Metro">Metro (m)</option>
+                <option value="Rollo">Rollo</option>
+                <option value="Par">Par</option>
+                <option value="Juego">Juego / Set</option>
+                <option value="Galón">Galón</option>
+                <option value="Docena">Docena</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold mb-1">Stock Mínimo (Alerta)</label>
+              <input type="number" step="any" min="0" id="prod-min-stock" value="5"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-cyan-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold mb-1">Stock Máximo</label>
+              <input type="number" step="any" min="0" id="prod-max-stock" value="100"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-cyan-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold mb-1">Almacén / Sucursal</label>
+              <input type="text" id="prod-warehouse" placeholder="Bodega Principal" value="Almacén Principal"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-cyan-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold mb-1">Pasillo / Zona</label>
+              <input type="text" id="prod-aisle" placeholder="Ej. Pasillo A"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-cyan-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold mb-1">Estante / Rack</label>
+              <input type="text" id="prod-rack" placeholder="Ej. Rack 04"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-cyan-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold mb-1">Nivel / Gaveta</label>
+              <input type="text" id="prod-bin" placeholder="Ej. Nivel 2 - Bin B"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-cyan-500" />
+            </div>
+          </div>
+        </div>
+
+        <!-- SECCIÓN D: COSTOS, PRECIOS E IMPUESTOS -->
+        <div class="bg-white dark:bg-darkcard p-4 rounded-2xl border border-slate-200 dark:border-darkborder shadow-sm space-y-3">
+          <h3 class="font-bold text-sm text-cyan-600 dark:text-cyan-400 flex items-center gap-2">
+            <i class="fa-solid fa-dollar-sign"></i> 4. Costos, Precios e Impuestos
+          </h3>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-xs font-semibold mb-1">Costo de Compra</label>
+              <input type="number" step="0.01" min="0" id="prod-cost" oninput="calculateProfitPreview()" placeholder="0.00"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-mono focus:outline-none focus:border-cyan-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold mb-1">Precio Venta (PVP)</label>
+              <input type="number" step="0.01" min="0" id="prod-price" oninput="calculateProfitPreview()" placeholder="0.00"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-mono font-bold text-emerald-600 dark:text-emerald-400 focus:outline-none focus:border-cyan-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold mb-1">Precio Mayorista</label>
+              <input type="number" step="0.01" min="0" id="prod-wholesale" placeholder="0.00"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-mono focus:outline-none focus:border-cyan-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold mb-1">Impuesto Aplicable</label>
+              <select id="prod-tax" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-cyan-500">
+                <option value="0">Exento (0%)</option>
+                <option value="7" selected>ITBMS (7%)</option>
+                <option value="10">Impuesto (10%)</option>
+                <option value="12">IVA (12%)</option>
+                <option value="13">IVA (13%)</option>
+                <option value="15">IVA (15%)</option>
+                <option value="16">IVA (16%)</option>
+                <option value="18">IGV / ITBIS (18%)</option>
+                <option value="19">IVA (19%)</option>
+                <option value="21">IVA (21%)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Cálculo automático de rentabilidad -->
+          <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
+            <div>
+              <span class="text-slate-500 dark:text-slate-400">Utilidad Neta / Unidad:</span>
+              <strong id="calc-profit-amount" class="ml-1 font-mono text-emerald-600 dark:text-emerald-400">$0.00</strong>
+            </div>
+            <div>
+              <span class="text-slate-500 dark:text-slate-400">Margen de Ganancia:</span>
+              <strong id="calc-profit-margin" class="ml-1 font-mono text-cyan-600 dark:text-cyan-400">0.0%</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECCIÓN E: PROVEEDOR, LOTES Y TRAZABILIDAD -->
+        <div class="bg-white dark:bg-darkcard p-4 rounded-2xl border border-slate-200 dark:border-darkborder shadow-sm space-y-3">
+          <h3 class="font-bold text-sm text-cyan-600 dark:text-cyan-400 flex items-center gap-2">
+            <i class="fa-solid fa-truck-field"></i> 5. Proveedor, Lotes y Trazabilidad
+          </h3>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold mb-1">Proveedor</label>
+              <input type="text" id="prod-supplier" placeholder="Nombre de empresa o distribuidor"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-cyan-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold mb-1">Teléfono / Contacto Proveedor</label>
+              <input type="text" id="prod-supplier-contact" placeholder="+507 6000-0000 / correo@proveedor.com"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-cyan-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold mb-1">Número de Lote / Serie (Serial)</label>
+              <input type="text" id="prod-batch" placeholder="LOTE-2026-A / SN-987654"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm font-mono focus:outline-none focus:border-cyan-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold mb-1">Estado del Artículo</label>
+              <select id="prod-status" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-cyan-500">
+                <option value="Activo">✅ Activo (Disponible)</option>
+                <option value="Agotado">🚫 Agotado</option>
+                <option value="Inactivo">⏸️ Inactivo / Descontinuado</option>
+                <option value="Dañado">💔 Dañado / Merma</option>
+                <option value="En cuarentena">🔒 En Cuarentena / Revisión</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold mb-1">Fecha de Ingreso / Compra</label>
+              <input type="date" id="prod-entry-date"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-cyan-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold mb-1">Fecha de Vencimiento / Garantía</label>
+              <input type="date" id="prod-expiry-date"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-cyan-500" />
+            </div>
+
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold mb-1">Notas / Observaciones Adicionales</label>
+              <textarea id="prod-notes" rows="2" placeholder="Condiciones de almacenamiento, observaciones de recepción..."
+                class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-cyan-500"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- BOTÓN GUARDAR -->
+        <button type="submit" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold text-sm shadow-lg shadow-cyan-500/25 active:scale-[0.99] transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-floppy-disk"></i> Guardar Artículo en Inventario
+        </button>
+      </form>
+    </section>
+
+    <!-- ==================== VISTA 4: REPORTES, MOVIMIENTOS Y EXPORTACIÓN ==================== -->
+    <section id="view-reports" class="hidden animate-view space-y-4">
+      <!-- Herramientas de Exportación y Respaldo -->
+      <div class="bg-white dark:bg-darkcard p-4 rounded-2xl border border-slate-200 dark:border-darkborder shadow-sm space-y-3">
+        <h3 class="font-bold text-sm flex items-center gap-2">
+          <i class="fa-solid fa-file-export text-cyan-500"></i> Exportación, Reportes y Respaldo
+        </h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Descarga tu inventario para Excel, imprime reportes físicos o crea copias de seguridad completas con fotos.</p>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <button onclick="exportToCSV()" class="p-3 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex flex-col items-center justify-center gap-1.5 text-xs font-bold active:scale-95 transition">
+            <i class="fa-solid fa-file-csv text-xl"></i>
+            <span>Exportar Excel/CSV</span>
+          </button>
+
+          <button onclick="printInventoryReport()" class="p-3 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/20 flex flex-col items-center justify-center gap-1.5 text-xs font-bold active:scale-95 transition">
+            <i class="fa-solid fa-print text-xl"></i>
+            <span>Imprimir / PDF</span>
+          </button>
+
+          <button onclick="exportBackupJSON()" class="p-3 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20 flex flex-col items-center justify-center gap-1.5 text-xs font-bold active:scale-95 transition">
+            <i class="fa-solid fa-download text-xl"></i>
+            <span>Respaldo JSON</span>
+          </button>
+
+          <label class="cursor-pointer p-3 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/20 flex flex-col items-center justify-center gap-1.5 text-xs font-bold active:scale-95 transition">
+            <i class="fa-solid fa-upload text-xl"></i>
+            <span>Restaurar JSON</span>
+            <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Historial Completo de Movimientos (Kardex) -->
+      <div class="bg-white dark:bg-darkcard p-4 rounded-2xl border border-slate-200 dark:border-darkborder shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-sm flex items-center gap-2">
+            <i class="fa-solid fa-arrow-right-arrow-left text-cyan-500"></i> Kardex / Historial de Movimientos
+          </h3>
+          <button onclick="openQuickMovementModal()" class="px-3 py-1.5 rounded-xl bg-cyan-500 text-slate-950 font-bold text-xs flex items-center gap-1 active:scale-95 transition">
+            <i class="fa-solid fa-plus"></i> Registrar Movimiento
+          </button>
+        </div>
+
+        <div id="full-movements-list" class="space-y-2 max-h-[420px] overflow-y-auto pr-1">
+          <!-- Renderizado dinámico -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- PIE DE PÁGINA FIJO Y BARRA DE NAVEGACIÓN INFERIOR ESTILO APP NATIVA -->
+  <div class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-darkcard/95 backdrop-blur-md border-t border-slate-200 dark:border-darkborder safe-bottom-nav shadow-[0_-4px_20px_rgba(0,0,0,0.12)]">
+    <!-- Barra de Navegación Móvil -->
+    <nav class="max-w-2xl mx-auto grid grid-cols-4 px-2 pt-1.5 pb-1">
+      <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-cyan-500 font-semibold transition">
+        <i class="fa-solid fa-chart-pie text-lg mb-0.5"></i>
+        <span class="text-[10px]">Inicio</span>
+      </button>
+
+      <button onclick="switchTab('inventory')" id="nav-inventory" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-500 dark:text-slate-400 font-medium transition">
+        <i class="fa-solid fa-boxes-stacked text-lg mb-0.5"></i>
+        <span class="text-[10px]">Inventario</span>
+      </button>
+
+      <button onclick="resetForm(); switchTab('form')" id="nav-form" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-500 dark:text-slate-400 font-medium transition">
+        <div class="w-7 h-7 -mt-2 mb-0.5 rounded-full bg-gradient-to-tr from-cyan-500 to-blue-600 text-white flex items-center justify-center shadow-md shadow-cyan-500/30">
+          <i class="fa-solid fa-plus text-sm"></i>
+        </div>
+        <span class="text-[10px]">Agregar</span>
+      </button>
+
+      <button onclick="switchTab('reports')" id="nav-reports" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-500 dark:text-slate-400 font-medium transition">
+        <i class="fa-solid fa-file-invoice text-lg mb-0.5"></i>
+        <span class="text-[10px]">Reportes</span>
+      </button>
+    </nav>
+
+    <!-- FOOTER OBLIGATORIO PERMANENTE -->
+    <footer class="w-full text-center py-1 bg-slate-100/90 dark:bg-slate-950/90 border-t border-slate-200/70 dark:border-slate-800/80">
+      <p class="text-[11px] font-semibold tracking-wide text-slate-600 dark:text-cyan-400/90">
+        Creado por Black Shop Computers
+      </p>
+    </footer>
+  </div>
+
+  <!-- ==================== MODAL 1: DETALLE COMPLETO DEL ARTÍCULO ==================== -->
+  <div id="modal-detail" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-darkcard w-full max-w-2xl rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-darkborder max-h-[90vh] flex flex-col overflow-hidden shadow-2xl animate-view">
+      <!-- Header Modal -->
+      <div class="px-5 py-3.5 border-b border-slate-200 dark:border-darkborder flex items-center justify-between">
+        <span id="detail-sku-badge" class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-600 dark:text-cyan-400">SKU-000</span>
+        <button onclick="closeModal('modal-detail')" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 hover:text-slate-800 dark:hover:text-white">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Cuerpo Modal -->
+      <div id="detail-modal-body" class="p-5 overflow-y-auto space-y-4 text-sm">
+        <!-- Renderizado dinámico -->
+      </div>
+
+      <!-- Acciones Modal -->
+      <div class="p-4 border-t border-slate-200 dark:border-darkborder bg-slate-50 dark:bg-slate-900/60 grid grid-cols-4 gap-2">
+        <button id="detail-btn-move" class="py-2.5 px-2 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold text-xs flex flex-col items-center gap-1 hover:bg-emerald-500/25">
+          <i class="fa-solid fa-right-left"></i> Stock
+        </button>
+        <button id="detail-btn-edit" class="py-2.5 px-2 rounded-xl bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 font-bold text-xs flex flex-col items-center gap-1 hover:bg-cyan-500/25">
+          <i class="fa-solid fa-pen-to-square"></i> Editar
+        </button>
+        <button id="detail-btn-duplicate" class="py-2.5 px-2 rounded-xl bg-blue-500/15 text-blue-600 dark:text-blue-400 font-bold text-xs flex flex-col items-center gap-1 hover:bg-blue-500/25">
+          <i class="fa-solid fa-copy"></i> Duplicar
+        </button>
+        <button id="detail-btn-delete" class="py-2.5 px-2 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 font-bold text-xs flex flex-col items-center gap-1 hover:bg-rose-500/25">
+          <i class="fa-solid fa-trash"></i> Eliminar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: MOVIMIENTO RÁPIDO (+ / - STOCK) ==================== -->
+  <div id="modal-movement" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-darkcard w-full max-w-md rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-darkborder p-5 space-y-4 shadow-2xl animate-view">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base flex items-center gap-2">
+          <i class="fa-solid fa-right-left text-cyan-500"></i> Registrar Movimiento de Stock
+        </h3>
+        <button onclick="closeModal('modal-movement')" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form onsubmit="submitStockMovement(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold mb-1">Seleccionar Artículo</label>
+          <select id="mov-product-id" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-cyan-500">
+            <!-- Dinámico -->
+          </select>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <label class="cursor-pointer">
+            <input type="radio" name="mov-type" value="entrada" checked class="peer hidden" />
+            <div class="py-2.5 text-center rounded-xl border border-slate-200 dark:border-slate-700 peer-checked:bg-emerald-500 peer-checked:text-white peer-checked:border-emerald-500 font-bold text-xs transition">
+              <i class="fa-solid fa-arrow-down mr-1"></i> Entrada (+)
+            </div>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="mov-type" value="salida" class="peer hidden" />
+            <div class="py-2.5 text-center rounded-xl border border-slate-200 dark:border-slate-700 peer-checked:bg-rose-500 peer-checked:text-white peer-checked:border-rose-500 font-bold text-xs transition">
+              <i class="fa-solid fa-arrow-up mr-1"></i> Salida (-)
+            </div>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="mov-type" value="ajuste" class="peer hidden" />
+            <div class="py-2.5 text-center rounded-xl border border-slate-200 dark:border-slate-700 peer-checked:bg-amber-500 peer-checked:text-slate-950 peer-checked:border-amber-500 font-bold text-xs transition">
+              <i class="fa-solid fa-sliders mr-1"></i> Ajuste (=)
+            </div>
+          </label>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold mb-1">Cantidad</label>
+          <input type="number" step="any" min="0.01" id="mov-qty" required placeholder="Ej. 10"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-base font-bold focus:outline-none focus:border-cyan-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold mb-1">Motivo / Documento / Referencia</label>
+          <input type="text" id="mov-reason" required placeholder="Ej. Venta #1045, Compra Proveedor, Ajuste inventario..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-cyan-500" />
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm shadow-md transition">
+          Confirmar Movimiento
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: GUÍA INSTALACIÓN ANDROID E iOS ==================== -->
+  <div id="modal-install" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-darkcard w-full max-w-lg rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-darkborder p-5 space-y-4 max-h-[88vh] overflow-y-auto shadow-2xl animate-view">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base flex items-center gap-2">
+          <i class="fa-solid fa-mobile-screen text-cyan-500"></i> Instalar como App en Android e iOS
+        </h3>
+        <button onclick="closeModal('modal-install')" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-500 dark:text-slate-400">
+        Esta aplicación es una <strong>Progressive Web App (PWA)</strong> multiplataforma. Puedes instalarla en la pantalla de inicio de tu teléfono sin usar Google Play ni App Store y funciona sin conexión.
+      </p>
+
+      <!-- Botón nativo si está disponible -->
+      <div id="pwa-native-install-box" class="hidden p-3.5 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-bold text-cyan-500">¡Instalación directa disponible!</p>
+          <p class="text-[11px] text-slate-400">Toca el botón para instalar en tu dispositivo</p>
+        </div>
+        <button onclick="triggerNativePWAInstall()" class="px-4 py-2 rounded-xl bg-cyan-500 text-slate-950 font-bold text-xs">
+          Instalar Ahora
+        </button>
+      </div>
+
+      <!-- Instrucciones Android -->
+      <div class="p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1.5">
+        <h4 class="font-bold text-xs flex items-center gap-2 text-emerald-500">
+          <i class="fa-brands fa-android text-base"></i> En Android (Google Chrome / Edge):
+        </h4>
+        <ol class="text-xs text-slate-600 dark:text-slate-300 list-decimal list-inside space-y-1">
+          <li>Abre esta aplicación en <strong>Google Chrome</strong>.</li>
+          <li>Toca el menú de <strong>tres puntos (⋮)</strong> en la esquina superior derecha.</li>
+          <li>Selecciona <strong>"Instalar aplicación"</strong> o <strong>"Agregar a la pantalla principal"</strong>.</li>
+          <li>Confirma tocando <strong>Instalar</strong> y aparecerá el ícono en tu menú de apps.</li>
+        </ol>
+      </div>
+
+      <!-- Instrucciones iOS -->
+      <div class="p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-1.5">
+        <h4 class="font-bold text-xs flex items-center gap-2 text-blue-400">
+          <i class="fa-brands fa-apple text-base"></i> En iPhone / iPad (iOS Safari):
+        </h4>
+        <ol class="text-xs text-slate-600 dark:text-slate-300 list-decimal list-inside space-y-1">
+          <li>Abre esta aplicación en el navegador <strong>Safari</strong>.</li>
+          <li>Toca el botón <strong>Compartir</strong> (<i class="fa-solid fa-arrow-up-from-bracket text-blue-400"></i>) en la barra inferior.</li>
+          <li>Desliza hacia abajo y selecciona <strong>"Agregar a inicio" (Add to Home Screen)</strong>.</li>
+          <li>Toca <strong>Agregar</strong> arriba a la derecha. ¡Listo, abrirá en pantalla completa!</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: CONFIGURACIÓN EMPRESA ==================== -->
+  <div id="modal-settings" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-darkcard w-full max-w-md rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-darkborder p-5 space-y-4 shadow-2xl animate-view">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base flex items-center gap-2">
+          <i class="fa-solid fa-gear text-cyan-500"></i> Configuración del Sistema
+        </h3>
+        <button onclick="closeModal('modal-settings')" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold mb-1">Nombre de la Empresa / Negocio</label>
+          <input type="text" id="cfg-company-name" placeholder="Mi Empresa S.A."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-cyan-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold mb-1">Símbolo de Moneda</label>
+          <select id="cfg-currency" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:border-cyan-500">
+            <option value="$">$ (Dólar USD / Peso)</option>
+            <option value="B/.">B/. (Balboa Panamá)</option>
+            <option value="€">€ (Euro)</option>
+            <option value="₡">₡ (Colón)</option>
+            <option value="Q">Q (Quetzal)</option>
+            <option value="L">L (Lempira)</option>
+            <option value="C$">C$ (Córdoba)</option>
+            <option value="S/">S/ (Sol Peruano)</option>
+            <option value="Bs.">Bs. (Bolívar / Boliviano)</option>
+            <option value="₲">₲ (Guaraní)</option>
+          </select>
+        </div>
+
+        <button onclick="saveSettings()" class="w-full py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm transition">
+          Guardar Configuración
+        </button>
+
+        <hr class="border-slate-200 dark:border-slate-800" />
+
+        <div class="space-y-2">
+          <p class="text-xs font-bold text-slate-500">Gestión de Datos de Prueba:</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="loadDemoData(true)" class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold">
+              <i class="fa-solid fa-database mr-1 text-cyan-500"></i> Cargar Ejemplos
+            </button>
+            <button onclick="confirmClearAllData()" class="py-2.5 px-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 text-xs font-semibold">
+              <i class="fa-solid fa-trash-can mr-1"></i> Vaciar Todo
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CONFIRMACIÓN PERSONALIZADO (SIN ALERT/CONFIRM NATIVO) -->
+  <div id="modal-confirm" class="hidden fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-darkcard w-full max-w-sm rounded-3xl border border-slate-200 dark:border-darkborder p-5 space-y-4 shadow-2xl animate-view">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-rose-500/15 text-rose-500 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+        </div>
+        <div>
+          <h4 id="confirm-title" class="font-bold text-sm">¿Estás seguro?</h4>
+          <p id="confirm-msg" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Esta acción no se puede deshacer.</p>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="closeModal('modal-confirm')" class="py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">Cancelar</button>
+        <button id="confirm-accept-btn" class="py-2.5 rounded-xl bg-rose-600 text-white text-xs font-bold">Sí, Continuar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ÁREA OCULTA PARA IMPRESIÓN -->
+  <div id="print-area" class="hidden"></div>
+
+  <!-- JAVASCRIPT DE LA APLICACIÓN -->
+  <script>
+    /* ============================================================================
+       1. CONFIGURACIÓN PWA DINÁMICA (MANIFEST E ÍCONOS PARA ANDROID / iOS)
+       ============================================================================ */
+    (function setupPWA() {
+      try {
+        const iconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#06b6d4"/><stop offset="100%" stop-color="#2563eb"/></linearGradient></defs><rect width="512" height="512" rx="115" fill="url(#g)"/><path fill="#fff" d="M256 96L96 176v160l160 80 160-80V176L256 96zm0 42l108 54-108 54-108-54 108-54zm-120 92l100 50v96l-100-50v-96zm240 96l-100 50v-96l100-50v96z"/></svg>';
+        const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+
+        const appleIcon = document.createElement('link');
+        appleIcon.rel = 'apple-touch-icon';
+        appleIcon.href = iconUrl;
+        document.head.appendChild(appleIcon);
+
+        const manifest = {
+          name: 'StockPro 360 - Control de Inventarios',
+          short_name: 'StockPro 360',
+          description: 'Sistema universal de control de inventarios - Creado por Black Shop Computers',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#090d16',
+          theme_color: '#0f172a',
+          icons: [
+            { src: iconUrl, sizes: '192x192', type: 'image/svg+xml' },
+            { src: iconUrl, sizes: '512x512', type: 'image/svg+xml' }
+          ]
+        };
+        const manifestDataUrl = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+        const manifestLink = document.createElement('link');
+        manifestLink.rel = 'manifest';
+        manifestLink.href = manifestDataUrl;
+        document.head.appendChild(manifestLink);
+      } catch (e) {
+        console.warn('PWA setup notice:', e);
+      }
+    })();
+
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      const box = document.getElementById('pwa-native-install-box');
+      if (box) box.classList.remove('hidden');
+    });
+
+    function triggerNativePWAInstall() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(() => {
+          deferredPrompt = null;
+          closeModal('modal-install');
+        });
+      }
+    }
+
+    /* ============================================================================
+       2. ESTADO GLOBAL Y PERSISTENCIA EN LOCALSTORAGE
+       ============================================================================ */
+    const STORAGE_KEYS = {
+      PRODUCTS: 'stockpro_products_v1',
+      MOVEMENTS: 'stockpro_movements_v1',
+      SETTINGS: 'stockpro_settings_v1',
+      CATEGORIES: 'stockpro_categories_v1'
+    };
+
+    const DEFAULT_CATEGORIES = [
+      'Electrónica y Computación',
+      'Repuestos y Ferretería',
+      'Alimentos y Bebidas',
+      'Ropa y Calzado',
+      'Papelería y Oficina',
+      'Salud y Farmacia',
+      'Hogar y Electrodomésticos',
+      'Automotriz',
+      'General'
+    ];
+
+    let state = {
+      products: [],
+      movements: [],
+      categories: [...DEFAULT_CATEGORIES],
+      settings: {
+        companyName: 'Black Shop Computers',
+        currency: '$',
+        theme: 'dark'
+      },
+      currentTab: 'dashboard',
+      inventoryLayout: 'list',
+      currentImageBase64: ''
+    };
+
+    function loadState() {
+      try {
+        const savedSettings = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS));
+        if (savedSettings) state.settings = { ...state.settings, ...savedSettings };
+
+        const savedCats = JSON.parse(localStorage.getItem(STORAGE_KEYS.CATEGORIES));
+        if (Array.isArray(savedCats) && savedCats.length) state.categories = savedCats;
+
+        const savedProds = JSON.parse(localStorage.getItem(STORAGE_KEYS.PRODUCTS));
+        const savedMovs = JSON.parse(localStorage.getItem(STORAGE_KEYS.MOVEMENTS));
+
+        if (Array.isArray(savedProds)) {
+          state.products = savedProds;
+          state.movements = Array.isArray(savedMovs) ? savedMovs : [];
+        } else {
+          // Primera vez: cargar datos de demostración listos para usar
+          loadDemoData(false);
+        }
+      } catch (err) {
+        console.error('Error cargando estado:', err);
+        loadDemoData(false);
+      }
+    }
+
+    function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(state.products));
+        localStorage.setItem(STORAGE_KEYS.MOVEMENTS, JSON.stringify(state.movements));
+        localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
+        localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(state.categories));
+      } catch (e) {
+        showToast('Almacenamiento lleno. Intenta usar imágenes más ligeras o hacer respaldo JSON.', 'error');
+      }
+    }
+
+    /* ============================================================================
+       3. DATOS DE DEMOSTRACIÓN UNIVERSALES
+       ============================================================================ */
+    function createSVGThumbnail(bg1, bg2, iconText) {
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="' + bg1 + '"/><stop offset="100%" stop-color="' + bg2 + '"/></linearGradient></defs><rect width="240" height="240" fill="url(#g)"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="84" font-family="sans-serif">' + iconText + '</text></svg>';
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    function loadDemoData(notify = true) {
+      const today = new Date().toISOString().split('T')[0];
+      const next15Days = new Date(Date.now() + 15 * 86400000).toISOString().split('T')[0];
+      const nextYear = new Date(Date.now() + 365 * 86400000).toISOString().split('T')[0];
+
+      state.products = [
+        {
+          id: 'prod_1',
+          sku: 'BSC-LAP-001',
+          barcode: '750100010011',
+          name: 'Laptop Dell Latitude 5430 Core i7',
+          description: 'Procesador Intel Core i7 12va Gen, 16GB RAM DDR4, 512GB SSD NVMe, Pantalla 14" FHD Antirreflejo.',
+          category: 'Electrónica y Computación',
+          subcategory: 'Portátiles Empresariales',
+          brand: 'Dell',
+          model: 'Latitude 5430',
+          stock: 14,
+          unit: 'Unidad',
+          minStock: 5,
+          maxStock: 30,
+          warehouse: 'Almacén Principal',
+          aisle: 'Pasillo A',
+          rack: 'Rack 01',
+          bin: 'Nivel 2 - Bóveda',
+          cost: 680.00,
+          price: 895.00,
+          wholesale: 820.00,
+          tax: 7,
+          supplier: 'TechDistributors Panama S.A.',
+          supplierContact: '+507 6234-8890',
+          batch: 'LOTE-DELL-2026',
+          status: 'Activo',
+          entryDate: today,
+          expiryDate: nextYear,
+          notes: 'Incluye cargador original USB-C de 65W y garantía de 1 año.',
+          image: createSVGThumbnail('#0ea5e9', '#1e3a8a', '💻'),
+          updatedAt: Date.now()
+        },
+        {
+          id: 'prod_2',
+          sku: 'BSC-SSD-002',
+          barcode: '750100010028',
+          name: 'Disco Sólido Kingston NV2 1TB M.2',
+          description: 'SSD PCIe 4.0 NVMe M.2 2280, velocidad de lectura hasta 3,500 MB/s.',
+          category: 'Electrónica y Computación',
+          subcategory: 'Almacenamiento',
+          brand: 'Kingston',
+          model: 'SNV2S/1000G',
+          stock: 3,
+          unit: 'Unidad',
+          minStock: 8,
+          maxStock: 50,
+          warehouse: 'Almacén Principal',
+          aisle: 'Pasillo A',
+          rack: 'Rack 02',
+          bin: 'Gaveta 4',
+          cost: 48.50,
+          price: 74.99,
+          wholesale: 65.00,
+          tax: 7,
+          supplier: 'Global Memory Corp',
+          supplierContact: 'ventas@globalmemory.com',
+          batch: 'SN-KNG-9921',
+          status: 'Activo',
+          entryDate: today,
+          expiryDate: '',
+          notes: 'Alta rotación. Solicitar reposición urgente.',
+          image: createSVGThumbnail('#10b981', '#064e3b', '💾'),
+          updatedAt: Date.now() - 10000
+        },
+        {
+          id: 'prod_3',
+          sku: 'FER-TAL-003',
+          barcode: '750100010035',
+          name: 'Taladro Percutor Inalámbrico 20V Brushless',
+          description: 'Incluye 2 baterías de litio 2.0Ah, cargador rápido y maletín con 25 brocas.',
+          category: 'Repuestos y Ferretería',
+          subcategory: 'Herramientas Eléctricas',
+          brand: 'DeWalt',
+          model: 'DCD7781D2',
+          stock: 9,
+          unit: 'Juego',
+          minStock: 4,
+          maxStock: 20,
+          warehouse: 'Bodega Norte',
+          aisle: 'Pasillo C',
+          rack: 'Estante 05',
+          bin: 'Nivel 1',
+          cost: 115.00,
+          price: 169.00,
+          wholesale: 149.00,
+          tax: 7,
+          supplier: 'Ferretería Industrial Centro',
+          supplierContact: '+507 6789-1122',
+          batch: 'DW-2026-08',
+          status: 'Activo',
+          entryDate: today,
+          expiryDate: '',
+          notes: 'Revisar carga de baterías antes de despachar.',
+          image: createSVGThumbnail('#f59e0b', '#78350f', '🛠️'),
+          updatedAt: Date.now() - 20000
+        },
+        {
+          id: 'prod_4',
+          sku: 'ALI-CAF-004',
+          barcode: '750100010042',
+          name: 'Café Molido Gourmet Tostado Medio 500g',
+          description: 'Café 100% arábica de altura, empaque hermético con válvula desgasificadora.',
+          category: 'Alimentos y Bebidas',
+          subcategory: 'Cafetería',
+          brand: 'Boquete Highlands',
+          model: 'Bolsa 500g',
+          stock: 22,
+          unit: 'Paquete',
+          minStock: 10,
+          maxStock: 60,
+          warehouse: 'Almacén Climatizado',
+          aisle: 'Pasillo B',
+          rack: 'Rack 03',
+          bin: 'Nivel 3',
+          cost: 5.25,
+          price: 9.50,
+          wholesale: 7.80,
+          tax: 0,
+          supplier: 'Cafetalera Chiriquí S.A.',
+          supplierContact: '+507 6555-3344',
+          batch: 'LOTE-CAF-114',
+          status: 'Activo',
+          entryDate: today,
+          expiryDate: next15Days,
+          notes: 'Mantener en lugar fresco y seco. Próximo a vencer en 15 días.',
+          image: createSVGThumbnail('#8b5cf6', '#4c1d95', '☕'),
+          updatedAt: Date.now() - 30000
+        }
+      ];
+
+      state.movements = [
+        {
+          id: 'mov_1',
+          productId: 'prod_1',
+          productName: 'Laptop Dell Latitude 5430 Core i7',
+          sku: 'BSC-LAP-001',
+          type: 'entrada',
+          qty: 14,
+          prevStock: 0,
+          newStock: 14,
+          reason: 'Inventario Inicial / Compra Factura #401',
+          date: new Date().toLocaleString('es-PA')
+        },
+        {
+          id: 'mov_2',
+          productId: 'prod_2',
+          productName: 'Disco Sólido Kingston NV2 1TB M.2',
+          sku: 'BSC-SSD-002',
+          type: 'salida',
+          qty: 5,
+          prevStock: 8,
+          newStock: 3,
+          reason: 'Venta Corporativa Orden #889',
+          date: new Date().toLocaleString('es-PA')
+        }
+      ];
+
+      persistState();
+      refreshAllUI();
+      if (notify) {
+        closeModal('modal-settings');
+        showToast('Datos de demostración cargados correctamente', 'success');
+      }
+    }
+
+    /* ============================================================================
+       4. NAVEGACIÓN, TEMA Y UTILIDADES UI
+       ============================================================================ */
+    function switchTab(tabName, presetFilter = null) {
+      state.currentTab = tabName;
+
+      ['dashboard', 'inventory', 'form', 'reports'].forEach(t => {
+        const viewEl = document.getElementById(`view-${t}`);
+        const navEl = document.getElementById(`nav-${t}`);
+        if (t === tabName) {
+          viewEl.classList.remove('hidden');
+          navEl.classList.add('text-cyan-500', 'font-semibold');
+          navEl.classList.remove('text-slate-500', 'dark:text-slate-400', 'font-medium');
+        } else {
+          viewEl.classList.add('hidden');
+          navEl.classList.remove('text-cyan-500', 'font-semibold');
+          navEl.classList.add('text-slate-500', 'dark:text-slate-400', 'font-medium');
+        }
+      });
+
+      if (tabName === 'inventory') {
+        if (presetFilter) {
+          document.getElementById('filter-status').value = presetFilter;
+        }
+        renderInventory();
+      } else if (tabName === 'dashboard') {
+        renderDashboard();
+      } else if (tabName === 'reports') {
+        renderReports();
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function applyTheme() {
+      const html = document.documentElement;
+      const icon = document.getElementById('theme-icon');
+      if (state.settings.theme === 'dark') {
+        html.classList.add('dark');
+        icon.className = 'fa-solid fa-sun text-amber-400';
+      } else {
+        html.classList.remove('dark');
+        icon.className = 'fa-solid fa-moon text-slate-700';
+      }
+    }
+
+    function toggleTheme() {
+      state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+      persistState();
+    }
+
+    function formatMoney(amount) {
+      const num = parseFloat(amount) || 0;
+      return `${state.settings.currency}${num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-600 text-white border-emerald-400',
+        error: 'bg-rose-600 text-white border-rose-400',
+        info: 'bg-slate-900 text-white border-cyan-500'
+      };
+      const icons = {
+        success: 'fa-circle-check',
+        error: 'fa-circle-exclamation',
+        info: 'fa-circle-info'
+      };
+
+      toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl border shadow-xl text-xs font-semibold flex items-center gap-2.5 animate-view`;
+      toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-sm"></i><span>${message}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 3000);
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function showConfirmDialog(title, msg, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-msg').textContent = msg;
+      const btn = document.getElementById('confirm-accept-btn');
+      btn.onclick = () => {
+        closeModal('modal-confirm');
+        onConfirm();
+      };
+      openModal('modal-confirm');
+    }
+
+    /* ============================================================================
+       5. PROCESAMIENTO Y COMPRESIÓN DE IMÁGENES (CÁMARA Y GALERÍA)
+       ============================================================================ */
+    function handleImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          // Redimensionar y comprimir automáticamente a máx 600px para máxima velocidad en localStorage
+          const canvas = document.createElement('canvas');
+          const MAX_SIZE = 600;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > height) {
+            if (width > MAX_SIZE) {
+              height *= MAX_SIZE / width;
+              width = MAX_SIZE;
+            }
+          } else {
+            if (height > MAX_SIZE) {
+              width *= MAX_SIZE / height;
+              height = MAX_SIZE;
+            }
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.78);
+          setProductImagePreview(compressedDataUrl);
+          document.getElementById('prod-img-url').value = '';
+          showToast('Fotografía optimizada y cargada', 'success');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleImageUrlInput(url) {
+      if (url && url.trim().startsWith('http')) {
+        setProductImagePreview(url.trim());
+      } else if (!url) {
+        clearProductImage();
+      }
+    }
+
+    function setProductImagePreview(src) {
+      state.currentImageBase64 = src;
+      const preview = document.getElementById('prod-img-preview');
+      const placeholder = document.getElementById('prod-img-placeholder');
+      const removeBtn = document.getElementById('remove-img-btn');
+
+      if (src) {
+        preview.src = src;
+        preview.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+        removeBtn.classList.remove('hidden');
+      } else {
+        clearProductImage();
+      }
+    }
+
+    function clearProductImage() {
+      state.currentImageBase64 = '';
+      const preview = document.getElementById('prod-img-preview');
+      const placeholder = document.getElementById('prod-img-placeholder');
+      const removeBtn = document.getElementById('remove-img-btn');
+
+      preview.src = '';
+      preview.classList.add('hidden');
+      placeholder.classList.remove('hidden');
+      removeBtn.classList.add('hidden');
+      document.getElementById('prod-img-url').value = '';
+    }
+
+    /* ============================================================================
+       6. DASHBOARD Y ALERTAS INTELIGENTES
+       ============================================================================ */
+    function isExpiringSoon(dateStr) {
+      if (!dateStr) return false;
+      const exp = new Date(dateStr + 'T00:00:00');
+      const now = new Date();
+      const diffDays = (exp - now) / (1000 * 60 * 60 * 24);
+      return diffDays <= 30;
+    }
+
+    function renderDashboard() {
+      document.getElementById('header-company-name').textContent = state.settings.companyName;
+      document.getElementById('dash-company-title').textContent = state.settings.companyName;
+
+      const totalItems = state.products.length;
+      let totalUnits = 0;
+      let totalCost = 0;
+      let totalRetail = 0;
+      let lowStockItems = [];
+      let expiringItems = [];
+
+      state.products.forEach(p => {
+        const qty = parseFloat(p.stock) || 0;
+        totalUnits += qty;
+        totalCost += qty * (parseFloat(p.cost) || 0);
+        totalRetail += qty * (parseFloat(p.price) || 0);
+
+        if (qty <= (parseFloat(p.minStock) || 0) || p.status === 'Agotado') {
+          lowStockItems.push(p);
+        }
+        if (isExpiringSoon(p.expiryDate)) {
+          expiringItems.push(p);
+        }
+      });
+
+      document.getElementById('kpi-total-items').textContent = totalItems;
+      document.getElementById('kpi-total-units').textContent = `${totalUnits.toLocaleString()} unidades físicas`;
+      document.getElementById('kpi-total-retail').textContent = formatMoney(totalRetail);
+      document.getElementById('kpi-total-cost').textContent = `Costo: ${formatMoney(totalCost)}`;
+      document.getElementById('kpi-low-stock').textContent = lowStockItems.length;
+      document.getElementById('kpi-expiring').textContent = expiringItems.length;
+
+      // Render Alertas
+      const alertsList = document.getElementById('dashboard-alerts-list');
+      const totalAlerts = lowStockItems.length + expiringItems.length;
+      document.getElementById('alerts-badge').textContent = `${totalAlerts} alerta${totalAlerts === 1 ? '' : 's'}`;
+
+      if (totalAlerts === 0) {
+        alertsList.innerHTML = `<div class="text-center py-6 text-xs text-slate-400"><i class="fa-solid fa-circle-check text-emerald-500 text-xl mb-1 block"></i>Todo el inventario está en niveles óptimos.</div>`;
+      } else {
+        let html = '';
+        lowStockItems.forEach(p => {
+          html += `
+            <div onclick="openProductDetail('${p.id}')" class="cursor-pointer p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-between gap-2 hover:bg-amber-500/15 transition">
+              <div class="min-w-0">
+                <p class="text-xs font-bold truncate">${p.name}</p>
+                <p class="text-[11px] text-amber-600 dark:text-amber-400">Stock actual: <strong>${p.stock} ${p.unit}</strong> (Mín: ${p.minStock})</p>
+              </div>
+              <span class="text-[10px] font-bold px-2 py-1 rounded-lg bg-amber-500 text-slate-950 shrink-0">Reponer</span>
+            </div>`;
+        });
+        expiringItems.forEach(p => {
+          html += `
+            <div onclick="openProductDetail('${p.id}')" class="cursor-pointer p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-between gap-2 hover:bg-rose-500/15 transition">
+              <div class="min-w-0">
+                <p class="text-xs font-bold truncate">${p.name}</p>
+                <p class="text-[11px] text-rose-500">Vence: <strong>${p.expiryDate}</strong> • Lote: ${p.batch || 'N/A'}</p>
+              </div>
+              <span class="text-[10px] font-bold px-2 py-1 rounded-lg bg-rose-500 text-white shrink-0">Revisar</span>
+            </div>`;
+        });
+        alertsList.innerHTML = html;
+      }
+
+      // Render Últimos Movimientos
+      const movList = document.getElementById('dashboard-movements-list');
+      const recentMovs = state.movements.slice(0, 6);
+      if (recentMovs.length === 0) {
+        movList.innerHTML = `<div class="text-center py-6 text-xs text-slate-400">Aún no se han registrado movimientos.</div>`;
+      } else {
+        movList.innerHTML = recentMovs.map(m => renderMovementRow(m)).join('');
+      }
+    }
+
+    function renderMovementRow(m) {
+      const badgeMap = {
+        entrada: { bg: 'bg-emerald-500/15 text-emerald-500', icon: 'fa-arrow-down', sign: '+' },
+        salida: { bg: 'bg-rose-500/15 text-rose-500', icon: 'fa-arrow-up', sign: '-' },
+        ajuste: { bg: 'bg-amber-500/15 text-amber-500', icon: 'fa-sliders', sign: '=' }
+      };
+      const cfg = badgeMap[m.type] || badgeMap.entrada;
+      return `
+        <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-800 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-lg ${cfg.bg} flex items-center justify-center shrink-0">
+              <i class="fa-solid ${cfg.icon} text-xs"></i>
+            </div>
+            <div class="min-w-0">
+              <p class="text-xs font-bold truncate">${m.productName}</p>
+              <p class="text-[10px] text-slate-500 dark:text-slate-400 truncate">${m.reason} • ${m.date}</p>
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <span class="text-xs font-mono font-bold ${cfg.bg} px-2 py-0.5 rounded-md">${cfg.sign}${m.qty}</span>
+            <p class="text-[10px] text-slate-400 mt-0.5">Stock: ${m.newStock}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ============================================================================
+       7. RENDERIZADO DE INVENTARIO, FILTROS Y BÚSQUEDA
+       ============================================================================ */
+    function populateFilterSelects() {
+      const catSelect = document.getElementById('filter-category');
+      const prodCatSelect = document.getElementById('prod-category');
+      const whSelect = document.getElementById('filter-warehouse');
+
+      const currentCat = catSelect.value;
+      catSelect.innerHTML = `<option value="all">Todas las Categorías</option>` +
+        state.categories.map(c => `<option value="${c}">${c}</option>`).join('');
+      if (state.categories.includes(currentCat)) catSelect.value = currentCat;
+
+      prodCatSelect.innerHTML = state.categories.map(c => `<option value="${c}">${c}</option>`).join('');
+
+      const warehouses = [...new Set(state.products.map(p => p.warehouse).filter(Boolean))];
+      whSelect.innerHTML = `<option value="all">Todos los Almacenes</option>` +
+        warehouses.map(w => `<option value="${w}">${w}</option>`).join('');
+    }
+
+    function setInventoryLayout(layout) {
+      state.inventoryLayout = layout;
+      const btnList = document.getElementById('btn-view-list');
+      const btnGrid = document.getElementById('btn-view-grid');
+      const container = document.getElementById('inventory-container');
+
+      if (layout === 'grid') {
+        btnGrid.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-cyan-500 text-slate-950 transition';
+        btnList.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-500 transition';
+        container.className = 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3';
+      } else {
+        btnList.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-cyan-500 text-slate-950 transition';
+        btnGrid.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-500 transition';
+        container.className = 'grid grid-cols-1 md:grid-cols-2 gap-3';
+      }
+      renderInventory();
+    }
+
+    function clearSearch() {
+      document.getElementById('search-input').value = '';
+      document.getElementById('clear-search-btn').classList.add('hidden');
+      renderInventory();
+    }
+
+    function renderInventory() {
+      const query = document.getElementById('search-input').value.trim().toLowerCase();
+      document.getElementById('clear-search-btn').classList.toggle('hidden', !query);
+
+      const catFilter = document.getElementById('filter-category').value;
+      const statusFilter = document.getElementById('filter-status').value;
+      const whFilter = document.getElementById('filter-warehouse').value;
+      const sortBy = document.getElementById('sort-by').value;
+
+      let filtered = state.products.filter(p => {
+        const matchesQuery = !query || [
+          p.name, p.sku, p.barcode, p.brand, p.model, p.batch, p.supplier, p.category, p.warehouse
+        ].some(field => (field || '').toLowerCase().includes(query));
+
+        const matchesCat = catFilter === 'all' || p.category === catFilter;
+        const matchesWh = whFilter === 'all' || p.warehouse === whFilter;
+
+        let matchesStatus = true;
+        if (statusFilter === 'low') {
+          matchesStatus = (parseFloat(p.stock) || 0) <= (parseFloat(p.minStock) || 0) || p.status === 'Agotado';
+        } else if (statusFilter === 'expiring') {
+          matchesStatus = isExpiringSoon(p.expiryDate);
+        } else if (statusFilter !== 'all') {
+          matchesStatus = p.status === statusFilter;
+        }
+
+        return matchesQuery && matchesCat && matchesWh && matchesStatus;
+      });
+
+      // Ordenar
+      filtered.sort((a, b) => {
+        if (sortBy === 'name_asc') return a.name.localeCompare(b.name);
+        if (sortBy === 'stock_asc') return (a.stock || 0) - (b.stock || 0);
+        if (sortBy === 'stock_desc') return (b.stock || 0) - (a.stock || 0);
+        if (sortBy === 'price_desc') return (b.price || 0) - (a.price || 0);
+        return (b.updatedAt || 0) - (a.updatedAt || 0);
+      });
+
+      document.getElementById('inventory-count-label').textContent = `Mostrando ${filtered.length} de ${state.products.length} artículos`;
+      const container = document.getElementById('inventory-container');
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full bg-white dark:bg-darkcard rounded-2xl p-8 text-center border border-slate-200 dark:border-darkborder">
+            <i class="fa-solid fa-box-open text-4xl text-slate-400 mb-2"></i>
+            <p class="font-bold text-sm">No se encontraron artículos</p>
+            <p class="text-xs text-slate-500 mt-1">Prueba cambiando los filtros o registra un nuevo producto.</p>
+            <button onclick="resetForm(); switchTab('form')" class="mt-3 px-4 py-2 rounded-xl bg-cyan-500 text-slate-950 font-bold text-xs">
+              + Agregar Artículo
+            </button>
+          </div>`;
+        return;
+      }
+
+      const fallbackImg = createSVGThumbnail('#334155', '#0f172a', '📦');
+
+      if (state.inventoryLayout === 'grid') {
+        container.innerHTML = filtered.map(p => {
+          const isLow = (parseFloat(p.stock) || 0) <= (parseFloat(p.minStock) || 0);
+          return `
+            <div onclick="openProductDetail('${p.id}')" class="cursor-pointer bg-white dark:bg-darkcard rounded-2xl border border-slate-200 dark:border-darkborder overflow-hidden shadow-sm hover:border-cyan-500/60 transition flex flex-col">
+              <div class="relative aspect-square bg-slate-100 dark:bg-slate-900">
+                <img src="${p.image || fallbackImg}" onerror="this.src='${fallbackImg}'" alt="${p.name}" class="w-full h-full object-cover" />
+                <span class="absolute top-2 left-2 font-mono text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-950/80 text-cyan-400 backdrop-blur-sm">${p.sku}</span>
+                <span class="absolute bottom-2 right-2 text-[11px] font-extrabold px-2 py-0.5 rounded-lg ${isLow ? 'bg-amber-500 text-slate-950' : 'bg-emerald-500 text-white'} shadow">
+                  ${p.stock} ${p.unit}
+                </span>
+              </div>
+              <div class="p-3 flex-1 flex flex-col justify-between">
+                <div>
+                  <p class="text-[10px] text-slate-400 truncate">${p.category}</p>
+                  <h4 class="font-bold text-xs line-clamp-2 mt-0.5">${p.name}</h4>
+                </div>
+                <div class="mt-2 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                  <span class="font-mono font-extrabold text-xs text-emerald-600 dark:text-emerald-400">${formatMoney(p.price)}</span>
+                  <button onclick="event.stopPropagation(); openQuickMovementModal('${p.id}')" class="w-7 h-7 rounded-lg bg-cyan-500/15 text-cyan-500 flex items-center justify-center text-xs">
+                    <i class="fa-solid fa-plus-minus"></i>
+                  </button>
+                </div>
+              </div>
+            </div>`;
+        }).join('');
+      } else {
+        container.innerHTML = filtered.map(p => {
+          const isLow = (parseFloat(p.stock) || 0) <= (parseFloat(p.minStock) || 0);
+          const expSoon = isExpiringSoon(p.expiryDate);
+          return `
+            <div onclick="openProductDetail('${p.id}')" class="cursor-pointer bg-white dark:bg-darkcard p-3 rounded-2xl border border-slate-200 dark:border-darkborder shadow-sm hover:border-cyan-500/60 transition flex items-center gap-3">
+              <img src="${p.image || fallbackImg}" onerror="this.src='${fallbackImg}'" alt="${p.name}" class="w-20 h-20 rounded-xl object-cover bg-slate-100 dark:bg-slate-900 shrink-0 border border-slate-200 dark:border-slate-800" />
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-600 dark:text-cyan-400">${p.sku}</span>
+                  ${p.brand ? `<span class="text-[10px] font-medium text-slate-400 truncate">${p.brand}</span>` : ''}
+                  ${isLow ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-500">Stock Bajo</span>` : ''}
+                  ${expSoon ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-500">Próx. Vencer</span>` : ''}
+                </div>
+                <h4 class="font-bold text-sm truncate mt-1">${p.name}</h4>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                  <i class="fa-solid fa-location-dot text-cyan-500 mr-1"></i>${p.warehouse || 'Almacén'} ${p.rack ? '• ' + p.rack : ''}
+                </p>
+                <div class="flex items-center justify-between mt-2">
+                  <span class="font-mono font-extrabold text-sm text-emerald-600 dark:text-emerald-400">${formatMoney(p.price)}</span>
+                  <div class="flex items-center gap-1.5" onclick="event.stopPropagation()">
+                    <span class="text-xs font-bold px-2.5 py-1 rounded-lg ${isLow ? 'bg-amber-500/15 text-amber-500' : 'bg-slate-100 dark:bg-slate-800'}">
+                      ${p.stock} ${p.unit}
+                    </span>
+                    <button onclick="openQuickMovementModal('${p.id}')" title="Entrada / Salida rápida" class="w-8 h-8 rounded-lg bg-cyan-500 text-slate-950 font-bold flex items-center justify-center text-xs active:scale-90 transition">
+                      <i class="fa-solid fa-right-left"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>`;
+        }).join('');
+      }
+    }
+
+    /* ============================================================================
+       8. FORMULARIO: CREAR, EDITAR, DUPLICAR Y ELIMINAR ARTÍCULOS
+       ============================================================================ */
+    function generateSKU() {
+      const cat = document.getElementById('prod-category').value || 'GEN';
+      const prefix = cat.substring(0, 3).toUpperCase().replace(/[^A-Z]/g, 'X');
+      const randomNum = Math.floor(1000 + Math.random() * 9000);
+      document.getElementById('prod-sku').value = `${prefix}-${randomNum}`;
+    }
+
+    function promptNewCategory() {
+      const name = window.prompt('Escribe el nombre de la nueva categoría:');
+      if (name && name.trim()) {
+        const clean = name.trim();
+        if (!state.categories.includes(clean)) {
+          state.categories.push(clean);
+          persistState();
+          populateFilterSelects();
+        }
+        document.getElementById('prod-category').value = clean;
+        showToast(`Categoría "${clean}" agregada`, 'success');
+      }
+    }
+
+    function calculateProfitPreview() {
+      const cost = parseFloat(document.getElementById('prod-cost').value) || 0;
+      const price = parseFloat(document.getElementById('prod-price').value) || 0;
+      const profit = price - cost;
+      const margin = price > 0 ? ((profit / price) * 100) : 0;
+
+      document.getElementById('calc-profit-amount').textContent = formatMoney(profit);
+      document.getElementById('calc-profit-margin').textContent = `${margin.toFixed(1)}%`;
+    }
+
+    function resetForm() {
+      document.getElementById('product-form').reset();
+      document.getElementById('prod-id').value = '';
+      document.getElementById('form-title').textContent = 'Registrar Nuevo Artículo';
+      document.getElementById('prod-entry-date').value = new Date().toISOString().split('T')[0];
+      clearProductImage();
+      calculateProfitPreview();
+    }
+
+    function saveProduct(e) {
+      e.preventDefault();
+      const id = document.getElementById('prod-id').value;
+      const isEdit = Boolean(id);
+
+      const productData = {
+        id: isEdit ? id : 'prod_' + Date.now(),
+        sku: document.getElementById('prod-sku').value.trim().toUpperCase(),
+        barcode: document.getElementById('prod-barcode').value.trim(),
+        name: document.getElementById('prod-name').value.trim(),
+        description: document.getElementById('prod-description').value.trim(),
+        category: document.getElementById('prod-category').value,
+        subcategory: document.getElementById('prod-subcategory').value.trim(),
+        brand: document.getElementById('prod-brand').value.trim(),
+        model: document.getElementById('prod-model').value.trim(),
+        stock: parseFloat(document.getElementById('prod-stock').value) || 0,
+        unit: document.getElementById('prod-unit').value,
+        minStock: parseFloat(document.getElementById('prod-min-stock').value) || 0,
+        maxStock: parseFloat(document.getElementById('prod-max-stock').value) || 0,
+        warehouse: document.getElementById('prod-warehouse').value.trim() || 'Almacén Principal',
+        aisle: document.getElementById('prod-aisle').value.trim(),
+        rack: document.getElementById('prod-rack').value.trim(),
+        bin: document.getElementById('prod-bin').value.trim(),
+        cost: parseFloat(document.getElementById('prod-cost').value) || 0,
+        price: parseFloat(document.getElementById('prod-price').value) || 0,
+        wholesale: parseFloat(document.getElementById('prod-wholesale').value) || 0,
+        tax: parseFloat(document.getElementById('prod-tax').value) || 0,
+        supplier: document.getElementById('prod-supplier').value.trim(),
+        supplierContact: document.getElementById('prod-supplier-contact').value.trim(),
+        batch: document.getElementById('prod-batch').value.trim(),
+        status: document.getElementById('prod-status').value,
+        entryDate: document.getElementById('prod-entry-date').value,
+        expiryDate: document.getElementById('prod-expiry-date').value,
+        notes: document.getElementById('prod-notes').value.trim(),
+        image: state.currentImageBase64 || '',
+        updatedAt: Date.now()
+      };
+
+      if (isEdit) {
+        const idx = state.products.findIndex(p => p.id === id);
+        if (idx !== -1) state.products[idx] = productData;
+        showToast('Artículo actualizado correctamente', 'success');
+      } else {
+        state.products.unshift(productData);
+        if (productData.stock > 0) {
+          state.movements.unshift({
+            id: 'mov_' + Date.now(),
+            productId: productData.id,
+            productName: productData.name,
+            sku: productData.sku,
+            type: 'entrada',
+            qty: productData.stock,
+            prevStock: 0,
+            newStock: productData.stock,
+            reason: 'Alta inicial de producto',
+            date: new Date().toLocaleString('es-PA')
+          });
+        }
+        showToast('Nuevo artículo registrado en inventario', 'success');
+      }
+
+      persistState();
+      refreshAllUI();
+      resetForm();
+      switchTab('inventory');
+    }
+
+    function editProduct(id) {
+      const p = state.products.find(item => item.id === id);
+      if (!p) return;
+
+      closeModal('modal-detail');
+      switchTab('form');
+      document.getElementById('form-title').textContent = `Editando: ${p.name}`;
+      document.getElementById('prod-id').value = p.id;
+      document.getElementById('prod-sku').value = p.sku || '';
+      document.getElementById('prod-barcode').value = p.barcode || '';
+      document.getElementById('prod-name').value = p.name || '';
+      document.getElementById('prod-description').value = p.description || '';
+      document.getElementById('prod-category').value = p.category || state.categories[0];
+      document.getElementById('prod-subcategory').value = p.subcategory || '';
+      document.getElementById('prod-brand').value = p.brand || '';
+      document.getElementById('prod-model').value = p.model || '';
+      document.getElementById('prod-stock').value = p.stock ?? 0;
+      document.getElementById('prod-unit').value = p.unit || 'Unidad';
+      document.getElementById('prod-min-stock').value = p.minStock ?? 0;
+      document.getElementById('prod-max-stock').value = p.maxStock ?? 0;
+      document.getElementById('prod-warehouse').value = p.warehouse || '';
+      document.getElementById('prod-aisle').value = p.aisle || '';
+      document.getElementById('prod-rack').value = p.rack || '';
+      document.getElementById('prod-bin').value = p.bin || '';
+      document.getElementById('prod-cost').value = p.cost ?? 0;
+      document.getElementById('prod-price').value = p.price ?? 0;
+      document.getElementById('prod-wholesale').value = p.wholesale ?? 0;
+      document.getElementById('prod-tax').value = p.tax ?? 7;
+      document.getElementById('prod-supplier').value = p.supplier || '';
+      document.getElementById('prod-supplier-contact').value = p.supplierContact || '';
+      document.getElementById('prod-batch').value = p.batch || '';
+      document.getElementById('prod-status').value = p.status || 'Activo';
+      document.getElementById('prod-entry-date').value = p.entryDate || '';
+      document.getElementById('prod-expiry-date').value = p.expiryDate || '';
+      document.getElementById('prod-notes').value = p.notes || '';
+
+      if (p.image) {
+        setProductImagePreview(p.image);
+        if (p.image.startsWith('http')) {
+          document.getElementById('prod-img-url').value = p.image;
+        }
+      } else {
+        clearProductImage();
+      }
+      calculateProfitPreview();
+    }
+
+    function duplicateProduct(id) {
+      const p = state.products.find(item => item.id === id);
+      if (!p) return;
+      const copy = {
+        ...p,
+        id: 'prod_' + Date.now(),
+        sku: p.sku + '-COPIA',
+        name: p.name + ' (Copia)',
+        updatedAt: Date.now()
+      };
+      state.products.unshift(copy);
+      persistState();
+      refreshAllUI();
+      closeModal('modal-detail');
+      showToast('Artículo duplicado correctamente', 'success');
+    }
+
+    function deleteProduct(id) {
+      showConfirmDialog(
+        'Eliminar Artículo',
+        '¿Deseas eliminar este producto permanentemente del inventario?',
+        () => {
+          state.products = state.products.filter(p => p.id !== id);
+          persistState();
+          refreshAllUI();
+          closeModal('modal-detail');
+          showToast('Artículo eliminado del inventario', 'info');
+        }
+      );
+    }
+
+    /* ============================================================================
+       9. FICHA DETALLADA DEL ARTÍCULO (MODAL)
+       ============================================================================ */
+    function openProductDetail(id) {
+      const p = state.products.find(item => item.id === id);
+      if (!p) return;
+
+      const fallbackImg = createSVGThumbnail('#0ea5e9', '#1e293b', '📦');
+      const profit = (p.price || 0) - (p.cost || 0);
+      const margin = p.price > 0 ? ((profit / p.price) * 100).toFixed(1) : '0.0';
+
+      document.getElementById('detail-sku-badge').textContent = `SKU: ${p.sku}`;
+      document.getElementById('detail-modal-body').innerHTML = `
+        <div class="flex flex-col sm:flex-row gap-4 items-center sm:items-start">
+          <img src="${p.image || fallbackImg}" onerror="this.src='${fallbackImg}'" alt="${p.name}"
+            class="w-36 h-36 rounded-2xl object-cover border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-900 shrink-0 shadow" />
+          <div class="flex-1 text-center sm:text-left space-y-1">
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-cyan-500">${p.category} ${p.subcategory ? '• ' + p.subcategory : ''}</span>
+            <h3 class="text-lg font-extrabold leading-snug">${p.name}</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">${p.brand ? 'Marca: <strong>' + p.brand + '</strong>' : ''} ${p.model ? '• Modelo: <strong>' + p.model + '</strong>' : ''}</p>
+            <div class="pt-2 flex flex-wrap justify-center sm:justify-start gap-2">
+              <span class="px-3 py-1 rounded-xl bg-emerald-500/15 text-emerald-500 font-extrabold text-sm">PVP: ${formatMoney(p.price)}</span>
+              <span class="px-3 py-1 rounded-xl bg-cyan-500/15 text-cyan-500 font-bold text-sm">Stock: ${p.stock} ${p.unit}</span>
+              <span class="px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold flex items-center">${p.status}</span>
+            </div>
+          </div>
+        </div>
+
+        ${p.description ? `<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/70 text-xs text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-slate-800">${p.description}</div>` : ''}
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800">
+            <span class="text-slate-400 block text-[10px]">Código de Barras</span>
+            <strong class="font-mono">${p.barcode || 'No asignado'}</strong>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800">
+            <span class="text-slate-400 block text-[10px]">Costo / Mayorista</span>
+            <strong class="font-mono">${formatMoney(p.cost)} / ${formatMoney(p.wholesale)}</strong>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800">
+            <span class="text-slate-400 block text-[10px]">Margen / Impuesto</span>
+            <strong class="text-emerald-500">${margin}%</strong> (${p.tax}% Imp.)
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800">
+            <span class="text-slate-400 block text-[10px]">Ubicación Exacta</span>
+            <strong>${p.warehouse || '-'}</strong>
+            <span class="block text-[10px] text-slate-400">${[p.aisle, p.rack, p.bin].filter(Boolean).join(' • ') || 'Sin sub-ubicación'}</span>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800">
+            <span class="text-slate-400 block text-[10px]">Stock Mín / Máx</span>
+            <strong>${p.minStock} / ${p.maxStock} ${p.unit}</strong>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800">
+            <span class="text-slate-400 block text-[10px]">Lote / Serial</span>
+            <strong class="font-mono">${p.batch || 'N/A'}</strong>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800">
+            <span class="text-slate-400 block text-[10px]">Proveedor</span>
+            <strong>${p.supplier || 'N/A'}</strong>
+            <span class="block text-[10px] text-slate-400">${p.supplierContact || ''}</span>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800">
+            <span class="text-slate-400 block text-[10px]">Ingreso / Vencimiento</span>
+            <strong>${p.entryDate || '-'}</strong>
+            <span class="block text-[10px] ${isExpiringSoon(p.expiryDate) ? 'text-rose-500 font-bold' : 'text-slate-400'}">Vence: ${p.expiryDate || 'No aplica'}</span>
+          </div>
+        </div>
+
+        ${p.notes ? `<div class="text-xs text-slate-500 dark:text-slate-400"><strong>Notas:</strong> ${p.notes}</div>` : ''}
+      </div>
+
+      document.getElementById('detail-btn-move').onclick = () => { closeModal('modal-detail'); openQuickMovementModal(p.id); };
+      document.getElementById('detail-btn-edit').onclick = () => editProduct(p.id);
+      document.getElementById('detail-btn-duplicate').onclick = () => duplicateProduct(p.id);
+      document.getElementById('detail-btn-delete').onclick = () => deleteProduct(p.id);
+
+      openModal('modal-detail');
+    }
+
+    /* ============================================================================
+       10. MOVIMIENTOS DE INVENTARIO (ENTRADAS, SALIDAS, AJUSTES)
+       ============================================================================ */
+    function openQuickMovementModal(preselectedId = null) {
+      if (state.products.length === 0) {
+        showToast('Primero debes registrar al menos un artículo', 'info');
+        return;
+      }
+      const select = document.getElementById('mov-product-id');
+      select.innerHTML = state.products.map(p =>
+        `<option value="${p.id}">[${p.sku}] ${p.name} (Stock: ${p.stock} ${p.unit})</option>`
+      ).join('');
+      if (preselectedId) select.value = preselectedId;
+      document.getElementById('mov-qty').value = '';
+      document.getElementById('mov-reason').value = '';
+      openModal('modal-movement');
+    }
+
+    function submitStockMovement(e) {
+      e.preventDefault();
+      const prodId = document.getElementById('mov-product-id').value;
+      const type = document.querySelector('input[name="mov-type"]:checked').value;
+      const qty = parseFloat(document.getElementById('mov-qty').value);
+      const reason = document.getElementById('mov-reason').value.trim();
+
+      const product = state.products.find(p => p.id === prodId);
+      if (!product || isNaN(qty) || qty < 0) return;
+
+      const prevStock = parseFloat(product.stock) || 0;
+      let newStock = prevStock;
+
+      if (type === 'entrada') {
+        newStock = prevStock + qty;
+      } else if (type === 'salida') {
+        if (qty > prevStock) {
+          showToast(`Stock insuficiente. Disponible: ${prevStock} ${product.unit}`, 'error');
+          return;
+        }
+        newStock = prevStock - qty;
+      } else if (type === 'ajuste') {
+        newStock = qty;
+      }
+
+      product.stock = Number(newStock.toFixed(4));
+      product.status = product.stock === 0 ? 'Agotado' : (product.status === 'Agotado' ? 'Activo' : product.status);
+      product.updatedAt = Date.now();
+
+      state.movements.unshift({
+        id: 'mov_' + Date.now(),
+        productId: product.id,
+        productName: product.name,
+        sku: product.sku,
+        type,
+        qty,
+        prevStock,
+        newStock: product.stock,
+        reason,
+        date: new Date().toLocaleString('es-PA')
+      });
+
+      persistState();
+      refreshAllUI();
+      closeModal('modal-movement');
+      showToast(`Movimiento registrado. Nuevo stock: ${product.stock} ${product.unit}`, 'success');
+    }
+
+    /* ============================================================================
+       11. ESCÁNER SIMULADO / INGRESO RÁPIDO DE CÓDIGO DE BARRAS
+       ============================================================================ */
+    function simulateBarcodeScan(target) {
+      // Genera o solicita lectura rápida compatible con lectores USB/Bluetooth o cámara
+      const scanned = window.prompt('Escanea con tu lector o escribe el Código de Barras / QR:');
+      if (!scanned || !scanned.trim()) return;
+      const code = scanned.trim();
+
+      if (target === 'search') {
+        document.getElementById('search-input').value = code;
+        renderInventory();
+        showToast(`Buscando código: ${code}`, 'info');
+      } else if (target === 'form') {
+        document.getElementById('prod-barcode').value = code;
+        showToast(`Código asignado: ${code}`, 'success');
+      }
+    }
+
+    /* ============================================================================
+       12. REPORTES, EXPORTACIÓN CSV, RESPALDO JSON E IMPRESIÓN
+       ============================================================================ */
+    function renderReports() {
+      const list = document.getElementById('full-movements-list');
+      if (state.movements.length === 0) {
+        list.innerHTML = `<p class="text-center py-8 text-xs text-slate-400">No hay movimientos registrados todavía.</p>`;
+      } else {
+        list.innerHTML = state.movements.map(m => renderMovementRow(m)).join('');
+      }
+    }
+
+    function exportToCSV() {
+      if (state.products.length === 0) {
+        showToast('No hay artículos para exportar', 'error');
+        return;
+      }
+      const headers = [
+        'SKU', 'Codigo_Barras', 'Nombre', 'Categoria', 'Subcategoria', 'Marca', 'Modelo',
+        'Stock_Actual', 'Unidad', 'Stock_Minimo', 'Stock_Maximo', 'Almacen', 'Pasillo', 'Estante', 'Nivel',
+        'Costo', 'Precio_PVP', 'Precio_Mayorista', 'Impuesto_%', 'Proveedor', 'Contacto_Proveedor',
+        'Lote_Serial', 'Estado', 'Fecha_Ingreso', 'Fecha_Vencimiento', 'Notas'
+      ];
+
+      const escapeCSV = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+
+      const rows = state.products.map(p => [
+        p.sku, p.barcode, p.name, p.category, p.subcategory, p.brand, p.model,
+        p.stock, p.unit, p.minStock, p.maxStock, p.warehouse, p.aisle, p.rack, p.bin,
+        p.cost, p.price, p.wholesale, p.tax, p.supplier, p.supplierContact,
+        p.batch, p.status, p.entryDate, p.expiryDate, p.notes
+      ].map(escapeCSV).join(','));
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Inventario_${state.settings.companyName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Archivo CSV/Excel descargado', 'success');
+    }
+
+    function exportBackupJSON() {
+      const backup = {
+        version: '1.0',
+        exportedAt: new Date().toISOString(),
+        credits: 'Creado por Black Shop Computers',
+        settings: state.settings,
+        categories: state.categories,
+        products: state.products,
+        movements: state.movements
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Respaldo_StockPro_${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Respaldo completo JSON descargado', 'success');
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (!Array.isArray(data.products)) throw new Error('Formato inválido');
+          state.products = data.products;
+          state.movements = Array.isArray(data.movements) ? data.movements : [];
+          if (Array.isArray(data.categories)) state.categories = data.categories;
+          if (data.settings) state.settings = { ...state.settings, ...data.settings };
+          persistState();
+          applyTheme();
+          refreshAllUI();
+          showToast(`Respaldo restaurado (${state.products.length} artículos)`, 'success');
+        } catch (err) {
+          showToast('Error: El archivo JSON no es válido', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function printInventoryReport() {
+      const printArea = document.getElementById('print-area');
+      const totalVal = state.products.reduce((acc, p) => acc + ((p.stock || 0) * (p.price || 0)), 0);
+
+      printArea.innerHTML = `
+        <div style="font-family: Arial, sans-serif; color: #111;">
+          <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #0ea5e9; padding-bottom:10px; margin-bottom:15px;">
+            <div>
+              <h1 style="margin:0; font-size:20px;">Reporte General de Inventario</h1>
+              <p style="margin:4px 0 0; font-size:13px; color:#555;">Empresa: <strong>${state.settings.companyName}</strong></p>
+            </div>
+            <div style="text-align:right; font-size:12px;">
+              <p style="margin:0;">Fecha: ${new Date().toLocaleDateString('es-PA')}</p>
+              <p style="margin:4px 0 0;">Valor Total PVP: <strong>${formatMoney(totalVal)}</strong></p>
+            </div>
+          </div>
+          <table style="width:100%; border-collapse:collapse; font-size:11px;">
+            <thead>
+              <tr style="background:#f1f5f9; text-align:left;">
+                <th style="border:1px solid #cbd5e1; padding:6px;">SKU</th>
+                <th style="border:1px solid #cbd5e1; padding:6px;">Artículo</th>
+                <th style="border:1px solid #cbd5e1; padding:6px;">Categoría</th>
+                <th style="border:1px solid #cbd5e1; padding:6px;">Ubicación</th>
+                <th style="border:1px solid #cbd5e1; padding:6px;">Stock</th>
+                <th style="border:1px solid #cbd5e1; padding:6px;">Costo</th>
+                <th style="border:1px solid #cbd5e1; padding:6px;">PVP</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${state.products.map(p => `
+                <tr>
+                  <td style="border:1px solid #cbd5e1; padding:6px;">${p.sku}</td>
+                  <td style="border:1px solid #cbd5e1; padding:6px;"><strong>${p.name}</strong><br/><span style="color:#666;">${p.brand || ''} ${p.model || ''}</span></td>
+                  <td style="border:1px solid #cbd5e1; padding:6px;">${p.category}</td>
+                  <td style="border:1px solid #cbd5e1; padding:6px;">${p.warehouse || ''} ${p.rack || ''}</td>
+                  <td style="border:1px solid #cbd5e1; padding:6px;"><strong>${p.stock}</strong> ${p.unit}</td>
+                  <td style="border:1px solid #cbd5e1; padding:6px;">${formatMoney(p.cost)}</td>
+                  <td style="border:1px solid #cbd5e1; padding:6px;">${formatMoney(p.price)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+          <p style="margin-top:20px; text-align:center; font-size:11px; color:#555; border-top:1px solid #ddd; padding-top:8px;">
+            Creado por Black Shop Computers
+          </p>
+        </div>
+      `;
+      window.print();
+    }
+
+    /* ============================================================================
+       13. CONFIGURACIÓN GENERAL
+       ============================================================================ */
+    function openSettingsModal() {
+      document.getElementById('cfg-company-name').value = state.settings.companyName;
+      document.getElementById('cfg-currency').value = state.settings.currency;
+      openModal('modal-settings');
+    }
+
+    function saveSettings() {
+      const name = document.getElementById('cfg-company-name').value.trim();
+      const currency = document.getElementById('cfg-currency').value;
+      if (name) state.settings.companyName = name;
+      state.settings.currency = currency;
+      persistState();
+      refreshAllUI();
+      closeModal('modal-settings');
+      showToast('Configuración guardada', 'success');
+    }
+
+    function confirmClearAllData() {
+      closeModal('modal-settings');
+      showConfirmDialog(
+        '¿Vaciar todo el inventario?',
+        'Se borrarán todos los artículos y el historial de movimientos en este dispositivo.',
+        () => {
+          state.products = [];
+          state.movements = [];
+          persistState();
+          refreshAllUI();
+          showToast('Inventario vaciado por completo', 'info');
+        }
+      );
+    }
+
+    function openInstallModal() {
+      openModal('modal-install');
+    }
+
+    function refreshAllUI() {
+      populateFilterSelects();
+      renderDashboard();
+      renderInventory();
+      renderReports();
+    }
+
+    /* ============================================================================
+       14. INICIALIZACIÓN AL CARGAR LA APP
+       ============================================================================ */
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      applyTheme();
+      resetForm();
+      refreshAllUI();
+    });
+  </script>
+</body>
+</html>
